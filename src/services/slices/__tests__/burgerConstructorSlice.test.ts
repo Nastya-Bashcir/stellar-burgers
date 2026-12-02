@@ -74,28 +74,34 @@ describe('Тестирование редьюсера burgerConstructorSlice', (
       expect(result.ingredients).toContainEqual(mockFilling);
     });
 
-    it('должен удалить ингредиент', () => {
+    it('должен удалить ингредиент по id', () => {
+      const fillingA = { ...mockFilling, id: 'filling-a' };
+      const fillingB = { ...mockFilling, id: 'filling-b' };
+
       const initialState = {
         bun: null,
-        ingredients: [mockFilling],
+        ingredients: [fillingA, fillingB],
       };
-      const action = removeIngredient(mockFilling.id);
+
+      const action = removeIngredient(fillingA.id);
       const result = burgerConstructorReducer(initialState, action);
 
-      expect(result.ingredients).toHaveLength(0);
+      expect(result.ingredients).toHaveLength(1);
+      expect(result.ingredients).not.toContainEqual(fillingA);
+      expect(result.ingredients[0]).toEqual(fillingB);
     });
 
     it('должен переместить ингредиент', () => {
       const filling2 = { ...mockFilling, id: 'id-2', _id: 'id-2' };
+      const filling3 = { ...mockFilling, id: 'id-3', _id: 'id-3' };
       const initialState = {
         bun: null,
-        ingredients: [mockFilling, filling2],
+        ingredients: [mockFilling, filling2, filling3],
       };
-      const action = moveIngredient({ from: 1, to: 0 });
+      const action = moveIngredient({ from: 0, to: 2 });
       const result = burgerConstructorReducer(initialState, action);
 
-      expect(result.ingredients[0]).toEqual(filling2);
-      expect(result.ingredients[1]).toEqual(mockFilling);
+      expect(result.ingredients).toEqual([filling2, filling3, mockFilling]);
     });
 
     it('должен сбросить конструктор', () => {
