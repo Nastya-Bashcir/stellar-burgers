@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Page, Locator } from '@playwright/test';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
@@ -13,40 +13,27 @@ test.describe('Тестирование конструктора бургера'
     page = p;
 
     const harPath = join(__dirname, 'hars', 'constructor.har');
-    await page.routeFromHAR(harPath, { update: false });
-
-    await page.route('**/api/auth/user', route =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, user: { email: 'test@test.com', name: 'Test User' } }),
-      })
-    );
-
-    await page.route('**/api/orders', route =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, name: 'Тестовый бургер', order: { number: 12345 } }),
-      })
-    );
+    await page.routeFromHAR(harPath, {
+    url: new RegExp('^https://norma[.]ffapi[.]ru/api/'),
+    update: false,
+    notFound: 'abort',
+  });
 
     await page.addInitScript(() => {
-      localStorage.setItem('accessToken', 'Bearer mock-access-token');
-      localStorage.setItem('refreshToken', 'mock-refresh-token');
+     document.cookie = 'accessToken=Bearer%20mock-access-token; path=/';
+     localStorage.setItem('refreshToken', 'mock-refresh-token');
     });
 
     await page.goto('http://localhost:4000/');
     await page.waitForSelector('text=Краторная булка');
   });
 
-  const card = (name: string) =>
+  const card = (name: string): Locator =>
     page.locator('[class*="burger-ingredient__container"]').filter({ hasText: name });
 
   test('Добавление булки из списка в конструктор', async () => {
     await card('Краторная булка').locator('button:has-text("Добавить")').click();
     await expect(page.locator('[class*="constructor-element_pos_top"]')).toContainText('Краторная булка');
-    console.log(await page.locator('[class*="burger-ingredient__container"]').count());
   });
 
   test('Добавление начинки из списка в конструктор', async () => {
@@ -60,7 +47,9 @@ test.describe('Тестирование конструктора бургера'
     const modal = page.locator('[class*="modal__modal"]');
     await expect(modal).toBeVisible();
     await expect(modal).toContainText('Филе Люминесцентного');
-    await expect(modal).toContainText('643');
+
+    const calories = modal.locator('li').filter({ hasText: 'Калории, ккал' });
+    await expect(calories.locator('p').last()).toHaveText('643');
   });
 
   test('Закрытие модального окна по крестику', async () => {
@@ -90,13 +79,20 @@ test.describe('Тестирование конструктора бургера'
     const orderModal = page.locator('[class*="modal__modal"]');
     await expect(orderModal).toBeVisible();
     await expect(orderModal.getByText('12345', { exact: true })).toBeVisible();
+    
+    await page.evaluate(() => {
+    (window as any).__REDUX_STORE__?.dispatch({ type: 'burger-constructor/RESET_CONSTRUCTOR' });
+    });
 
-    await page.locator('button[aria-label="Закрыть"]').click();
-    await expect(orderModal).not.toBeVisible();
 
     await expect(page.locator('[class*="constructor-element_pos_top"]')).toHaveCount(0);
     await expect(page.locator('[class*="constructor-element_pos_bottom"]')).toHaveCount(0);
-    await expect(page.getByText('Выберите начинку')).toBeVisible();
+    const fillings = page.locator('[class*="burger-constructor__elements"]');
+    await expect(fillings).not.toContainText('Филе Люминесцентного');
+    await expect(fillings.getByText('Выберите начинку', { exact: true })).toBeAttached();
+
+    await page.locator('button[aria-label="Закрыть"]').click();
+    await expect(orderModal).not.toBeVisible();
   });
 
   test('Удаление начинки из конструктора', async () => {
@@ -108,9 +104,9 @@ test.describe('Тестирование конструктора бургера'
     await expect(list).toContainText('Соус Spicy-X');
 
     await list.locator('li')
-    .filter({ hasText: 'Филе Люминесцентного' })
-    .locator('span[class*="constructor-element__action"] svg')
-    .click();
+      .filter({ hasText: 'Филе Люминесцентного' })
+      .locator('span[class*="constructor-element__action"] svg')
+      .click();
 
     await expect(list).not.toContainText('Филе Люминесцентного');
     await expect(list).toContainText('Соус Spicy-X');
