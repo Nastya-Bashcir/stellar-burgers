@@ -71,28 +71,23 @@ test.describe('Тестирование конструктора бургера'
   });
 
   test('Создание заказа', async () => {
-    await card('Краторная булка').locator('button:has-text("Добавить")').click();
-    await card('Филе Люминесцентного').locator('button:has-text("Добавить")').click();
+  await card('Краторная булка').locator('button:has-text("Добавить")').click();
+  await card('Филе Люминесцентного').locator('button:has-text("Добавить")').click();
 
-    await page.locator('button:has-text("Оформить заказ")').click();
+  await page.locator('button:has-text("Оформить заказ")').click();
 
-    const orderModal = page.locator('[class*="modal__modal"]');
-    await expect(orderModal).toBeVisible();
-    await expect(orderModal.getByText('12345', { exact: true })).toBeVisible();
-    
-    await page.evaluate(() => {
-    (window as any).__REDUX_STORE__?.dispatch({ type: 'burger-constructor/RESET_CONSTRUCTOR' });
-    });
+  const orderModal = page.locator('[class*="modal__modal"]');
+  await expect(orderModal).toBeVisible();
+  await expect(orderModal.getByText('12345', { exact: true })).toBeVisible();
 
+  await expect(page.locator('[class*="constructor-element_pos_top"]')).toHaveCount(0);
+  await expect(page.locator('[class*="constructor-element_pos_bottom"]')).toHaveCount(0);
+  const fillings = page.locator('[class*="burger-constructor__elements"]');
+  await expect(fillings).not.toContainText('Филе Люминесцентного');
+  await expect(fillings.getByText('Выберите начинку', { exact: true })).toBeAttached();
 
-    await expect(page.locator('[class*="constructor-element_pos_top"]')).toHaveCount(0);
-    await expect(page.locator('[class*="constructor-element_pos_bottom"]')).toHaveCount(0);
-    const fillings = page.locator('[class*="burger-constructor__elements"]');
-    await expect(fillings).not.toContainText('Филе Люминесцентного');
-    await expect(fillings.getByText('Выберите начинку', { exact: true })).toBeAttached();
-
-    await page.locator('button[aria-label="Закрыть"]').click();
-    await expect(orderModal).not.toBeVisible();
+  await page.locator('button[aria-label="Закрыть"]').click();
+  await expect(orderModal).not.toBeVisible();
   });
 
   test('Удаление начинки из конструктора', async () => {
