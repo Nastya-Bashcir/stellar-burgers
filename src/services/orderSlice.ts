@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 import { orderBurgerApi } from '../utils/burger-api';
+import { resetConstructor } from './constructorSlice';
 
 import type { TOrder } from '../utils/types';
 
@@ -18,9 +19,10 @@ const initialState: OrderState = {
 
 export const orderBurger = createAsyncThunk(
   'order/orderBurger',
-  async (ingredients: string[], { rejectWithValue }) => {
+  async (ingredients: string[], { rejectWithValue, dispatch }) => {
     try {
       const response = await orderBurgerApi(ingredients);
+      dispatch(resetConstructor());
       return response.order;
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
